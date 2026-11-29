@@ -4,18 +4,18 @@ services:
     container_name: mosquitto
     restart: unless-stopped
     ports:
-      - "8883:8883"   # TLS only; 1883 is intentionally not published
+      - "8883:8883"
     environment:
       CERT_CN: mosquitto
       CERT_SAN: "DNS:mosquitto,DNS:localhost,IP:127.0.0.1"
       CERT_DAYS: "365"
       CERT_PFX_PASSWORD: "changeit"
     volumes:
-      - certs:/mosquitto/certs   # shared cert volume
+      - certs:/mosquitto/certs
       - data:/mosquitto/data
+    networks:
+      - third
 
-  # Web UI: http://localhost:4000
-  # In the UI connect to: mqtt://mosquitto  port 1883  (no TLS needed)
   mqtt-explorer:
     image: smeagolworms4/mqtt-explorer
     container_name: mqtt-explorer
@@ -30,8 +30,9 @@ services:
     volumes:
       - explorer_config:/mqtt-explorer/config
       - certs:/certs:ro
+    networks:
+      - third
 
-  # One-shot: copies certs to ./certout on the host, then exits
   cert-export:
     image: alpine:3
     container_name: cert-export
@@ -48,8 +49,9 @@ services:
         while [ ! -f /certs/cert.pfx ]; do sleep 1; done
         cp /certs/ca.crt /certs/cert.pem /certs/key.pem /certs/cert.pfx /out/
         echo "Exported to ./certout"
+    networks:
+      - third
 
-  # Example consumer of the shared volume (read-only) – remove if not needed
   client:
     image: eclipse-mosquitto:2
     depends_on:
@@ -59,8 +61,14 @@ services:
     command: >
       sh -c "sleep 5 && mosquitto_sub -h mosquitto -p 8883
       --cafile /certs/ca.crt -t test/# -v"
+    networks:
+      - third
 
 volumes:
   certs:
   data:
   explorer_config:
+
+networks:
+  third:
+    external: true

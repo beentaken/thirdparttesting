@@ -1,93 +1,68 @@
-# Third Party Services Setup
+# Third-Party Testing Infrastructure
 
-This repository contains configuration files and scripts to set up various third-party services including Keycloak, PostgreSQL, Redis, and Kafka.
-
+This repository contains Docker Compose configurations for setting up various third-party services with SSL/TLS support for testing and development purposes. The infrastructure includes databases, message brokers, storage systems, authentication services, monitoring tools, and more.
 ## Services Included
 
-### 1. Keycloak
-- **Version**: 24.0.4 (Quarkus-based)
-- **Database**: PostgreSQL 13.23.0
-- **Port**: 8443 (HTTPS)
-- **Admin Credentials**: admin / admin
+### Databases
+- **Database** - Main database service (PostgreSQL/MySQL/etc.)
+- **MongoDB** - Document database
+- **Redis-SSL** - In-memory data structure store with SSL support
+- **Elasticsearch** - Search and analytics engine
+- **Weaviate** - Semantic search database
 
-### 2. PostgreSQL
-- **Version**: 13.23.0
-- **Port**: 5432
-- **Database**: keycloak
-- **User**: keycloak
-- **Password**: password
+### Message Brokers & Streaming
+- **RabbitMQ-SSL** - Message broker with SSL support
+- **Kafka-SSL** - Distributed streaming platform
+- **IBM MQ** - IBM Message Queue
+- **Mosquitto** - MQTT broker
 
-## Setup Instructions
+### Storage & Cloud Services
+- **MinIO-SSL** - S3-compatible object storage
+- **GitLab** - Git repository management
+- **Cert Manager** - SSL certificate management
 
-### Prerequisites
-- Docker and Docker Compose installed
-- OpenSSL (for certificate generation)
+### Authentication & Security
+- **Keycloak-SSL** - Identity and access management
+- **NGINX** - Web server with SSL support
 
-### Keycloak Setup
-```bash
-# Navigate to Keycloak directory
-cd keycloak-ssl
+### Monitoring & Observability
+- **Grafana-SSL** - Monitoring dashboard
+- **Prometheus** - Monitoring system
+- **Kibana-Elasticsearch** - Log analysis and visualization
 
-# Make setup script executable and run it
-chmod +x setup-keycloak.sh
-./setup-keycloak.sh
-```
+### Integration Tools
+- **Node-RED** - Flow-based development tool
 
-### Manual Certificate Generation (if needed)
-```bash
-# Generate certificates manually
-mkdir -p certs
-openssl genrsa -out certs/tls.key 2048
-openssl req -new -x509 -key certs/tls.key -out certs/tls.crt -days 365 -subj "/C=US/ST=State/L=City/O=Organization/CN=localhost"
-chmod 600 certs/tls.key
-chmod 644 certs/tls.crt
-```
+## SSL/TLS Support
 
-### Start Services
-```bash
-# Start all services using docker-compose
-docker-compose up -d
+All services with network-facing components are configured with SSL/TLS support:
+- Self-signed certificates for testing purposes
+- Automated certificate generation and management
+- Secure communication between services
 
-# View logs
-docker-compose logs -f
-```
+## Getting Started
 
-## Keycloak Configuration Notes
+1. Clone this repository
+2. Navigate to the desired service directory
+3. Review the docker-compose.yml file
+4. Run `docker-compose up -d` to start the service
 
-- The setup handles database version compatibility issues with PostgreSQL 13.23.0
-- HTTPS is enabled by default
-- Realm import is configured automatically
-- Database version check has been disabled to prevent compatibility errors
+## Configuration
 
-## Troubleshooting
+Each service directory contains:
+- `docker-compose.yml` - Docker Compose configuration
+- SSL certificate files (in `certs/` directory)
+- Environment variable files (`env`)
+- Service-specific configurations
 
-### Database Version Issues
-The setup now includes proper configuration to handle PostgreSQL 13.23.0:
-```yaml
-QUARKUS_HIBERNATE_ORM_DATABASE_VERSION_CHECK_ENABLED: "false"
-```
+## Security Notes
 
-### Certificate Issues
-If certificate issues occur, regenerate certificates:
-```bash
-rm -rf certs/*
-./scripts/generate-certs.sh
-```
+- These configurations are intended for testing and development environments only
+- Production deployments require additional security hardening
+- SSL certificates are self-signed for testing purposes
+- All passwords and credentials are set to default values for demonstration
 
-### Docker Image Issues
-If you encounter image resolution problems:
-```bash
-docker pull quay.io/keycloak/keycloak:24.0.4
-docker pull postgres:13.23.0
-```
+## Contributing
 
-## Access Information
+Contributions are welcome! Please submit pull requests for new services or improvements to existing configurations.
 
-- **Keycloak Admin Console**: https://localhost:8443
-- **PostgreSQL**: localhost:5432
-- **Admin User**: admin
-- **Admin Password**: admin
-
-## Security Note
-
-This setup is intended for development and testing purposes only. Do not use these configurations in production without proper security hardening.

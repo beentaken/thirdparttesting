@@ -3,27 +3,39 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-
     container_name: node-red
-
     restart: unless-stopped
-
     ports:
       - "1880:1880"
-
     env_file:
       - .env
-
     environment:
       - TZ=${TZ:-Asia/Singapore}
       - NODE_RED_ENABLE_PROJECTS=true
-
     volumes:
       - ./data:/data
-
     networks:
       - node-red-network
+      - third
+
+  certgen:
+    image: alpine:latest
+    container_name: certgen
+    volumes:
+      - .:/out
+    entrypoint: ["/bin/sh", "-c"]
+    command: |
+      apk add --no-cache openssl && \
+      mkdir -p /out && \
+      openssl req -x509 -newkey rsa:4096 -keyout /out/key.pem -out /out/cert.pem -days 365 -nodes \
+        -subj "/C=US/ST=State/L=City/O=Organization/CN=localhost" && \
+      openssl pkcs12 -export -inkey /out/key.pem -in /out/cert.pem -out /out/cert.pfx -passout pass:password
+    networks:
+      - third
 
 networks:
   node-red-network:
+    driver: bridge
+  third:
+    name: third
     driver: bridge
