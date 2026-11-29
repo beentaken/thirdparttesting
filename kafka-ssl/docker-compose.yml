@@ -7,7 +7,8 @@ services:
       BROKER_HOST: kafka
     volumes:
       - certs:/certs
-
+    networks:
+      - third
   kafka:
     image: apache/kafka:3.8.0
     container_name: kafka
@@ -15,7 +16,8 @@ services:
       cert-generator:
         condition: service_completed_successfully
     ports:
-      - "29092:29092"   # external (host) SSL listener
+      - "29092:29092"   # external SSL
+      - "29094:29094"   # external PLAINTEXT
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
@@ -23,12 +25,12 @@ services:
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
 
-      KAFKA_LISTENERS: SSL://:9092,EXTERNAL://:29092,CONTROLLER://:9093
-      KAFKA_ADVERTISED_LISTENERS: SSL://kafka:9092,EXTERNAL://localhost:29092
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: SSL:SSL,EXTERNAL:SSL,CONTROLLER:PLAINTEXT
+      KAFKA_LISTENERS: SSL://:9092,PLAINTEXT://:9094,EXTERNAL://:29092,EXTERNAL_PLAIN://:29094,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: SSL://kafka:9092,PLAINTEXT://kafka:9094,EXTERNAL://localhost:29092,EXTERNAL_PLAIN://localhost:29094
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: SSL:SSL,PLAINTEXT:PLAINTEXT,EXTERNAL:SSL,EXTERNAL_PLAIN:PLAINTEXT,CONTROLLER:PLAINTEXT
       KAFKA_INTER_BROKER_LISTENER_NAME: SSL
 
-      # TLS - names resolved by the image under /etc/kafka/secrets
+      # TLS settings unchanged
       KAFKA_SSL_KEYSTORE_FILENAME: kafka.keystore.p12
       KAFKA_SSL_KEYSTORE_CREDENTIALS: keystore_creds
       KAFKA_SSL_KEY_CREDENTIALS: key_creds
@@ -36,13 +38,14 @@ services:
       KAFKA_SSL_TRUSTSTORE_CREDENTIALS: truststore_creds
       KAFKA_SSL_KEYSTORE_TYPE: PKCS12
       KAFKA_SSL_TRUSTSTORE_TYPE: PKCS12
-      KAFKA_SSL_CLIENT_AUTH: required   # mutual TLS; set to "none" to disable
+      KAFKA_SSL_CLIENT_AUTH: required   # only applies to SSL listeners
       KAFKA_SSL_ENDPOINT_IDENTIFICATION_ALGORITHM: ""
 
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    # volumes, healthcheck, networks: unchanged
     volumes:
       - certs:/etc/kafka/secrets:ro
       - certs:/certs:ro   # used by the healthcheck / kafdrop.properties paths
@@ -53,7 +56,8 @@ services:
       timeout: 10s
       retries: 10
       start_period: 20s
-
+    networks:
+      - third
   kafdrop:
     image: obsidiandynamics/kafdrop:latest
     container_name: kafdrop
@@ -69,7 +73,12 @@ services:
       SERVER_SERVLET_CONTEXTPATH: "/"
     volumes:
       - certs:/certs:ro
+    networks:
+      - third
 
 volumes:
   certs:
   kafka-data:
+networks:
+  third:
+    external: true
