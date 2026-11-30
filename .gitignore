@@ -3,4 +3,5 @@ Grafana-ssl/cert/*
 *.crt
 *.key
 *.pfx
+*.ext
 Nodered/data/*
