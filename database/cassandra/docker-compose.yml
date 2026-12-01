@@ -1,0 +1,39 @@
+services:
+  cassandra:
+    build: .
+    container_name: cassandra
+    ports:
+      - "9042:9042"
+    environment:
+      - CASSANDRA_CLUSTER_NAME=secure-cluster
+    networks:
+      cassnet:
+        ipv4_address: 172.28.0.10
+    volumes:
+      - cassandra_data:/var/lib/cassandra
+      # Named volume is seeded from the image's certs on first creation, then shared read-only with the UI
+      - cassandra_certs:/etc/cassandra/certs
+
+  kassandra:
+    image: hedayati/kassandra
+    container_name: kassandra
+    depends_on:
+      - cassandra
+    ports:
+      - "8501:8501"
+    volumes:
+      - kassandra_data:/root/.kassandra
+      - cassandra_certs:/certs:ro
+    networks:
+      - cassnet
+
+networks:
+  cassnet:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
+
+volumes:
+  cassandra_data:
+  cassandra_certs:
+  kassandra_data:
