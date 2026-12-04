@@ -12,7 +12,7 @@ services:
         if [ ! -f /certs/tls.crt ] || [ ! -f /certs/tls.key ]; then
           openssl genrsa -out /certs/tls.key 2048
           openssl req -new -key /certs/tls.key -out /certs/cert.csr \
-            -subj "/C=SG/ST=Singapore/L=Singapore/O=Development/OU=Keycloak/CN=localhost" -batch
+            -subj "/O=Keycloak/OU=Keycloak/CN=localhost" -batch
           cat > /certs/ext.cnf <<'EOF'
         [v3_req]
         basicConstraints = CA:FALSE

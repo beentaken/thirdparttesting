@@ -5,13 +5,13 @@ mkdir -p redis-ssl/certs
 
 # Generate CA key and certificate
 openssl genrsa -out redis-ssl/certs/ca.key 4096
-openssl req -new -x509 -key redis-ssl/certs/ca.key -out redis-ssl/certs/ca.crt -days 3650 -subj "/C=US/ST=California/L=San Francisco/O=Redis/CN=Redis CA"
+openssl req -new -x509 -key redis-ssl/certs/ca.key -out redis-ssl/certs/ca.crt -days 3650 -subj "/O=Redis/CN=Redis Root CA"
 
 # Generate server key
 openssl genrsa -out redis-ssl/certs/redis.key 2048
 
 # Generate server certificate signing request
-openssl req -new -key redis-ssl/certs/redis.key -out redis-ssl/certs/redis.csr -subj "/C=US/ST=California/L=San Francisco/O=Redis/CN=localhost"
+openssl req -new -key redis-ssl/certs/redis.key -out redis-ssl/certs/redis.csr -subj "/O=Redis/CN=localhost"
 
 # Sign the server certificate with CA
 openssl x509 -req -in redis-ssl/certs/redis.csr -CA redis-ssl/certs/ca.crt -CAkey redis-ssl/certs/ca.key -CAcreateserial -out redis-ssl/certs/redis.crt -days 365 -extensions v3_req -extfile <(cat <<EOF

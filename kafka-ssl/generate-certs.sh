@@ -22,7 +22,7 @@ fi
 
 echo ">> Generating CA"
 openssl req -new -x509 -nodes -newkey rsa:4096 -days "$DAYS" \
-  -keyout ca.key -out ca.pem -subj "/CN=Local-Kafka-CA/O=Dev"
+  -keyout ca.key -out ca.pem -subj "/O=Kafka/CN=Kafka Root CA"
 
 echo ">> Generating broker certificate (SAN: $BROKER_HOST, localhost)"
 cat > broker.ext <<EXT
@@ -30,7 +30,7 @@ subjectAltName = DNS:${BROKER_HOST}, DNS:localhost, IP:127.0.0.1
 extendedKeyUsage = serverAuth, clientAuth
 EXT
 openssl req -new -nodes -newkey rsa:2048 \
-  -keyout kafka.key -out kafka.csr -subj "/CN=${BROKER_HOST}/O=Dev"
+  -keyout kafka.key -out kafka.csr -subj "/O=Kafka/CN=${BROKER_HOST}"
 openssl x509 -req -in kafka.csr -CA ca.pem -CAkey ca.key -CAcreateserial \
   -out kafka.pem -days "$DAYS" -sha256 -extfile broker.ext
 openssl pkcs12 -export -in kafka.pem -inkey kafka.key -certfile ca.pem \
@@ -41,7 +41,7 @@ cat > client.ext <<EXT
 extendedKeyUsage = clientAuth
 EXT
 openssl req -new -nodes -newkey rsa:2048 \
-  -keyout kafdrop.key -out kafdrop.csr -subj "/CN=kafdrop/O=Dev"
+  -keyout kafdrop.key -out kafdrop.csr -subj "/O=Kafka/CN=kafdrop"
 openssl x509 -req -in kafdrop.csr -CA ca.pem -CAkey ca.key -CAcreateserial \
   -out kafdrop.pem -days "$DAYS" -sha256 -extfile client.ext
 openssl pkcs12 -export -in kafdrop.pem -inkey kafdrop.key -certfile ca.pem \

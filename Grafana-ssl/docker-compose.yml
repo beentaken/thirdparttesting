@@ -15,7 +15,7 @@ services:
             -keyout /certs/tls.key \
             -out    /certs/tls.crt \
             -days 365 \
-            -subj "/C=US/ST=State/L=City/O=Org/CN=localhost" \
+            -subj "/O=Grafana/CN=localhost" \
             -addext "subjectAltName=DNS:localhost,DNS:keycloak,IP:127.0.0.1"
           chmod 644 /certs/tls.key   # dev only: Keycloak runs as UID 1000
           cp /certs/tls.crt /certs/tls.key /out/

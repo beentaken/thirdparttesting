@@ -16,13 +16,13 @@ fi
 echo "Generating CA..."
 openssl genrsa -out "$CERT_DIR/ca.key" 4096
 openssl req -x509 -new -nodes -key "$CERT_DIR/ca.key" -sha256 \
-  -days "$DAYS" -subj "/O=Local Dev/CN=Prometheus Local CA" \
+  -days "$DAYS" -subj "/O=Prometheus/CN=Prometheus Root CA" \
   -out "$CERT_DIR/ca.crt"
 
 echo "Generating server key and CSR..."
 openssl genrsa -out "$CERT_DIR/server.key" 2048
 openssl req -new -key "$CERT_DIR/server.key" \
-  -subj "/O=Local Dev/CN=$CN" -out "$CERT_DIR/server.csr"
+  -subj "/O=Prometheus/CN=$CN" -out "$CERT_DIR/server.csr"
 
 cat > "$CERT_DIR/server.ext" <<EXT
 authorityKeyIdentifier=keyid,issuer

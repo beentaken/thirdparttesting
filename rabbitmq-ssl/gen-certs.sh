@@ -16,11 +16,11 @@ fi
 # 1. Certificate Authority
 openssl genrsa -out ca_key.pem 4096
 openssl req -x509 -new -nodes -key ca_key.pem -sha256 -days 3650 \
-  -subj "/CN=MyRabbitCA/O=Dev" -out ca_certificate.pem
+  -subj "/O=RabbitMQ/CN=RabbitMQ Root CA" -out ca_certificate.pem
 
 # 2. Server key + CSR + signed cert (SAN is required by modern clients)
 openssl genrsa -out server_key.pem 2048
-openssl req -new -key server_key.pem -subj "/CN=${HOST}/O=Dev" -out server.csr
+openssl req -new -key server_key.pem -subj "/O=RabbitMQ/CN=${HOST}" -out server.csr
 cat > server_ext.cnf <<EXT
 subjectAltName = DNS:${HOST}, DNS:rabbitmq, DNS:localhost, IP:127.0.0.1
 basicConstraints = CA:FALSE
@@ -32,7 +32,7 @@ openssl x509 -req -in server.csr -CA ca_certificate.pem -CAkey ca_key.pem \
 
 # 3. Client key + cert (only needed for mutual TLS)
 openssl genrsa -out client_key.pem 2048
-openssl req -new -key client_key.pem -subj "/CN=client/O=Dev" -out client.csr
+openssl req -new -key client_key.pem -subj "/O=RabbitMQ/CN=client" -out client.csr
 cat > client_ext.cnf <<EXT
 basicConstraints = CA:FALSE
 keyUsage = digitalSignature

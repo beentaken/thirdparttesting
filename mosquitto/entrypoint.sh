@@ -16,11 +16,11 @@ if [ ! -f server.crt ] || [ ! -f server.key ]; then
   # CA
   openssl genrsa -out ca.key 4096
   openssl req -x509 -new -nodes -key ca.key -sha256 -days 3650 \
-    -subj "/CN=Mosquitto Local CA" -out ca.crt
+    -subj "/O=Mosquitto/CN=Mosquitto Root CA" -out ca.crt
 
   # Server key + CSR
   openssl genrsa -out server.key 2048
-  openssl req -new -key server.key -subj "/CN=${CERT_CN}" -out server.csr
+  openssl req -new -key server.key -subj "/O=Mosquitto/CN=${CERT_CN}" -out server.csr
 
   # Sign with SAN
   printf "subjectAltName=%s\nextendedKeyUsage=serverAuth\n" "$CERT_SAN" > san.ext

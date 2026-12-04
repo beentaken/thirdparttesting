@@ -20,7 +20,7 @@ services:
           -keyout /certs/key.pem \
           -out    /certs/cert.pem \
           -days 365 \
-          -subj "/C=US/ST=State/L=City/O=Org/CN=localhost" \
+          -subj "/O=Certificate/CN=localhost" \
           -addext "subjectAltName=DNS:localhost,DNS:api,IP:127.0.0.1,IP:$$EXTRA_IP"
         openssl pkcs12 -export \
           -inkey /certs/key.pem -in /certs/cert.pem \

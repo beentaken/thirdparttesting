@@ -20,7 +20,7 @@ services:
             -sha256
             -days 3650
             -out /certs/ca.crt
-            -subj "/C=SG/ST=Singapore/O=LocalLab/CN=Weaviate-Root-CA";
+            -subj "/O=Weaviate/CN=Weaviate Root CA";
 
           echo "Generating server private key...";
           openssl genrsa -out /certs/server.key 2048;
@@ -29,7 +29,7 @@ services:
           openssl req -new
             -key /certs/server.key
             -out /certs/server.csr
-            -subj "/C=SG/ST=Singapore/O=LocalLab/CN=localhost";
+            -subj "/O=Weaviate/CN=localhost";
 
           echo "Creating SAN configuration...";
           printf "subjectAltName=DNS:localhost,DNS:weaviate,DNS:nginx,IP:127.0.0.1\nextendedKeyUsage=serverAuth\nkeyUsage=digitalSignature,keyEncipherment\n" > /certs/server.ext;

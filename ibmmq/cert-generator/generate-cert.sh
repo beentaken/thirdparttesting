@@ -16,7 +16,7 @@ openssl req \
     -nodes \
     -keyout "$CERT_DIR/tls.key" \
     -out "$CERT_DIR/tls.crt" \
-    -subj "/CN=localhost/O=Development/OU=IBM MQ" \
+    -subj "/O=IBM MQ/OU=IBM MQ/CN=localhost" \
     -addext "subjectAltName=DNS:localhost,DNS:ibm-mq,IP:127.0.0.1"
 
 # IBM MQ container user is normally UID 1001.

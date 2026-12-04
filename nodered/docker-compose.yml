@@ -28,7 +28,7 @@ services:
       apk add --no-cache openssl && \
       mkdir -p /out && \
       openssl req -x509 -newkey rsa:4096 -keyout /out/key.pem -out /out/cert.pem -days 365 -nodes \
-        -subj "/C=US/ST=State/L=City/O=Organization/CN=localhost" && \
+        -subj "/O=Node-RED/CN=localhost" && \
       openssl pkcs12 -export -inkey /out/key.pem -in /out/cert.pem -out /out/cert.pfx -passout pass:password
     networks:
       - third
