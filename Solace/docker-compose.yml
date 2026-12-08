@@ -1,0 +1,39 @@
+services:
+  solace:
+    image: solace/solace-pubsub-standard:latest
+    container_name: solace-broker
+    hostname: solace
+    shm_size: 2g
+    restart: unless-stopped
+    ports:
+      # Management UI / SEMP
+      - "8080:8080"       # HTTP
+      - "1943:1943"       # HTTPS
+
+      # Solace messaging protocols
+      - "55554:55554"     # SMF
+      - "55443:55443"     # SMF over TLS
+      - "1883:1883"       # MQTT
+      - "8883:8883"       # MQTT over TLS
+      - "5672:5672"       # AMQP
+      - "5671:5671"       # AMQP over TLS
+      - "8008:8008"       # Web transport
+      - "1443:1443"       # Web transport over TLS
+      - "8000:8000"       # MQTT over WebSocket
+      - "8443:8443"       # MQTT over WebSocket TLS
+      - "9000:9000"       # REST
+      - "9443:9443"       # REST over TLS
+      - "2222:2222"       # Solace CLI over SSH
+    environment:
+      username_admin_globalaccesslevel: admin
+      username_admin_password: "${SOLACE_ADMIN_PASSWORD:-ChangeMe123!}"
+      tls_servercertificate_filepath: /run/secrets/server.pem
+    volumes:
+      - ./data:/var/lib/solace
+      - ./certs/server.pem:/run/secrets/server.pem:ro
+    networks:
+      - solace-net
+
+networks:
+  solace-net:
+    driver: bridge
