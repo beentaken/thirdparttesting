@@ -1,4 +1,29 @@
 services:
+  # One-shot job: generates a self-signed server.pem (RSA key + cert) into a
+  # shared volume if one doesn't exist yet, then exits.
+  certgen:
+    image: alpine/openssl:latest
+    container_name: solace-certgen
+    restart: "no"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        if [ ! -s /certs/server.pem ]; then
+          echo "Generating self-signed certificate..."
+          openssl genrsa -traditional -out /tmp/server.key 2048
+          openssl req -new -x509 -key /tmp/server.key -days 825 \
+            -subj "/CN=localhost" \
+            -addext "subjectAltName=DNS:localhost,DNS:solace,IP:127.0.0.1" \
+            -out /tmp/server.crt
+          cat /tmp/server.key /tmp/server.crt > /certs/server.pem
+          chmod 644 /certs/server.pem
+        else
+          echo "Certificate already exists, skipping."
+        fi
+    volumes:
+      - solace-certs:/certs
+
   solace:
     # Pinned to the version from your logs so "latest" can't change under you
     image: solace/solace-pubsub-standard:10.26.0.9280
@@ -12,35 +37,32 @@ services:
     # "no" while debugging so a crash is visible instead of an endless loop.
     # Once stable, change to: unless-stopped
     restart: "no"
+    depends_on:
+      certgen:
+        condition: service_completed_successfully
     ports:
-      - "8080:8080"       # Management UI / SEMP
+      # Plain
+      - "8080:8080"       # Management UI / SEMP (HTTP)
       - "55554:55554"     # SMF
       - "1883:1883"       # MQTT
       - "5672:5672"       # AMQP
       - "9000:9000"       # REST
       - "8008:8008"       # Web transport
-      # Uncomment as needed:
-      # - "1943:1943"     # SEMP over TLS
-      # - "55443:55443"   # SMF over TLS
-      # - "8883:8883"     # MQTT over TLS
-      # - "5671:5671"     # AMQP over TLS
-      # - "8000:8000"     # MQTT over WebSocket
-      # - "8443:8443"     # MQTT over WebSocket TLS
-      # - "9443:9443"     # REST over TLS
-      # - "1443:1443"     # Web transport over TLS
-      # - "2222:2222"     # CLI over SSH
+      # TLS / HTTPS
+      - "1943:1943"       # Management UI / SEMP (HTTPS)
+      - "55443:55443"     # SMF over TLS
+      - "8883:8883"       # MQTT over TLS
+      - "5671:5671"       # AMQP over TLS
+      - "1443:1443"       # Web transport over TLS
+      - "9443:9443"       # REST over TLS
+      - "8443:8443"       # MQTT over WebSocket TLS
     environment:
       username_admin_globalaccesslevel: admin
       username_admin_password: "${SOLACE_ADMIN_PASSWORD:-ChangeMe123!}"
-      # TLS disabled until the broker starts cleanly. To enable, uncomment this,
-      # the secrets blocks below, and the TLS ports above.
-      # tls_servercertificate_filepath: /run/secrets/solace_server_pem
+      tls_servercertificate_filepath: /certs/server.pem
     volumes:
-      # Named volume (WSL2 ext4) instead of a Windows bind mount.
-      # Bind mounts on NTFS break Solace's permissions/locking.
       - solace-data:/var/lib/solace
-    # secrets:
-    #   - solace_server_pem
+      - solace-certs:/certs:ro
     networks:
       - solace-net
     healthcheck:
@@ -50,12 +72,9 @@ services:
       retries: 10
       start_period: 120s
 
-# secrets:
-#   solace_server_pem:
-#     file: ./certs/server.pem   # one PEM: private key + cert + intermediates
-
 volumes:
   solace-data:
+  solace-certs:
 
 networks:
   solace-net:
