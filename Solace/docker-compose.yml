@@ -1,38 +1,61 @@
 services:
   solace:
-    image: solace/solace-pubsub-standard:latest
+    # Pinned to the version from your logs so "latest" can't change under you
+    image: solace/solace-pubsub-standard:10.26.0.9280
     container_name: solace-broker
     hostname: solace
-    shm_size: 2g
-    restart: unless-stopped
+    shm_size: 1g
+    ulimits:
+      nofile:
+        soft: 4096
+        hard: 1048576
+    # "no" while debugging so a crash is visible instead of an endless loop.
+    # Once stable, change to: unless-stopped
+    restart: "no"
     ports:
-      # Management UI / SEMP
-      - "8080:8080"       # HTTP
-      - "1943:1943"       # HTTPS
-
-      # Solace messaging protocols
+      - "8080:8080"       # Management UI / SEMP
       - "55554:55554"     # SMF
-      - "55443:55443"     # SMF over TLS
       - "1883:1883"       # MQTT
-      - "8883:8883"       # MQTT over TLS
       - "5672:5672"       # AMQP
-      - "5671:5671"       # AMQP over TLS
-      - "8008:8008"       # Web transport
-      - "1443:1443"       # Web transport over TLS
-      - "8000:8000"       # MQTT over WebSocket
-      - "8443:8443"       # MQTT over WebSocket TLS
       - "9000:9000"       # REST
-      - "9443:9443"       # REST over TLS
-      - "2222:2222"       # Solace CLI over SSH
+      - "8008:8008"       # Web transport
+      # Uncomment as needed:
+      # - "1943:1943"     # SEMP over TLS
+      # - "55443:55443"   # SMF over TLS
+      # - "8883:8883"     # MQTT over TLS
+      # - "5671:5671"     # AMQP over TLS
+      # - "8000:8000"     # MQTT over WebSocket
+      # - "8443:8443"     # MQTT over WebSocket TLS
+      # - "9443:9443"     # REST over TLS
+      # - "1443:1443"     # Web transport over TLS
+      # - "2222:2222"     # CLI over SSH
     environment:
       username_admin_globalaccesslevel: admin
       username_admin_password: "${SOLACE_ADMIN_PASSWORD:-ChangeMe123!}"
-      tls_servercertificate_filepath: /run/secrets/server.pem
+      # TLS disabled until the broker starts cleanly. To enable, uncomment this,
+      # the secrets blocks below, and the TLS ports above.
+      # tls_servercertificate_filepath: /run/secrets/solace_server_pem
     volumes:
-      - ./data:/var/lib/solace
-      - ./certs/server.pem:/run/secrets/server.pem:ro
+      # Named volume (WSL2 ext4) instead of a Windows bind mount.
+      # Bind mounts on NTFS break Solace's permissions/locking.
+      - solace-data:/var/lib/solace
+    # secrets:
+    #   - solace_server_pem
     networks:
       - solace-net
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:5550/health-check/guaranteed-active || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 120s
+
+# secrets:
+#   solace_server_pem:
+#     file: ./certs/server.pem   # one PEM: private key + cert + intermediates
+
+volumes:
+  solace-data:
 
 networks:
   solace-net:
