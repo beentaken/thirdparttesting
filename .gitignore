@@ -5,3 +5,4 @@ Grafana-ssl/cert/*
 *.pfx
 *.ext
 Nodered/data/*
+k8/my-app/*
