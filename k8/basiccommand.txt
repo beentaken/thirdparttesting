@@ -1,0 +1,5 @@
+helm create my-app
+helm install my-first-release ./my-app
+
+
+minikube dashboard
