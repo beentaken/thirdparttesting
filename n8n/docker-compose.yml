@@ -16,7 +16,7 @@ services:
       retries: 10
 
   n8n:
-    build: .            # uses the Dockerfile above; or replace with: image: docker.n8n.io/n8nio/n8n:latest
+    image: n8nio/n8n:latest
     container_name: n8n
     restart: unless-stopped
     ports:
@@ -35,6 +35,7 @@ services:
       - WEBHOOK_URL=${WEBHOOK_URL}
       - GENERIC_TIMEZONE=Asia/Singapore
       - TZ=Asia/Singapore
+      - N8N_SECURE_COOKIE=false
       - N8N_RUNNERS_ENABLED=true
     volumes:
       - n8n_data:/home/node/.n8n
