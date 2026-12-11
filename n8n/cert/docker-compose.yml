@@ -19,6 +19,8 @@ services:
     image: n8nio/n8n:latest
     container_name: n8n
     restart: unless-stopped
+    # Direct access (http://localhost:5678) still works. Remove this if you
+    # only want access through Caddy.
     ports:
       - "5678:5678"
     environment:
@@ -33,9 +35,10 @@ services:
       - N8N_PORT=5678
       - N8N_PROTOCOL=${N8N_PROTOCOL}
       - WEBHOOK_URL=${WEBHOOK_URL}
+      - N8N_PROXY_HOPS=1
+      - N8N_SECURE_COOKIE=false   # needed so login works over plain http too
       - GENERIC_TIMEZONE=Asia/Singapore
       - TZ=Asia/Singapore
-      - N8N_SECURE_COOKIE=false
       - N8N_RUNNERS_ENABLED=true
     volumes:
       - n8n_data:/home/node/.n8n
@@ -43,6 +46,42 @@ services:
       postgres:
         condition: service_healthy
 
+  certgen:
+    image: alpine/openssl
+    container_name: n8n_certgen
+    entrypoint: /bin/sh
+    command: >
+      -c "mkdir -p /certs && [ -f /certs/cert.pem ] ||
+      openssl req -x509 -nodes -newkey rsa:2048 -days 825
+      -keyout /certs/key.pem -out /certs/cert.pem
+      -subj '/CN=${N8N_HOST}'
+      -addext 'subjectAltName=DNS:${N8N_HOST},DNS:localhost,IP:127.0.0.1'"
+    volumes:
+      - ./certs:/certs
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: n8n_caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      - N8N_HOST=${N8N_HOST}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./certs:/certs:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      certgen:
+        condition: service_completed_successfully
+      n8n:
+        condition: service_started
+
 volumes:
   postgres_data:
   n8n_data:
+  caddy_data:
+  caddy_config:

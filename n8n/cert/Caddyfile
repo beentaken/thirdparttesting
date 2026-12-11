@@ -1,0 +1,15 @@
+{
+	# Don't force http -> https, so both work
+	auto_https disable_redirects
+}
+
+# HTTP (port 80) - no TLS here
+http://{$N8N_HOST} {
+	reverse_proxy n8n:5678
+}
+
+# HTTPS (port 443) - OpenSSL certificate
+https://{$N8N_HOST} {
+	tls /certs/cert.pem /certs/key.pem
+	reverse_proxy n8n:5678
+}

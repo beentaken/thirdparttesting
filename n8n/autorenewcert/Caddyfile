@@ -1,0 +1,14 @@
+{
+	# Don't force http -> https, so both work
+	auto_https disable_redirects
+}
+
+# Explicit http:// and https:// = serve both.
+http://{$N8N_HOST}, https://{$N8N_HOST} {
+	# Self-signed cert from Caddy's internal CA (good for localhost / LAN).
+	# For a real public domain, DELETE the next line and Caddy will get a
+	# free Let's Encrypt certificate automatically.
+	tls internal
+
+	reverse_proxy n8n:5678
+}
