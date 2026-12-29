@@ -22,6 +22,13 @@ services:
     volumes:
       - mongodb_data:/data/db
 
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
     networks:
       - database-network
 
@@ -140,14 +147,15 @@ services:
     container_name: mongo-express
     restart: unless-stopped
     depends_on:
-      - mongodb
+      mongodb:
+        condition: service_healthy
     environment:
       ME_CONFIG_MONGODB_URL: mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@mongodb:27017/
       ME_CONFIG_BASICAUTH: "true"
-      ME_CONFIG_BASICAUTH_USERNAME: root
-      ME_CONFIG_BASICAUTH_PASSWORD: change_me
+      ME_CONFIG_BASICAUTH_USERNAME: ${MONGO_EXPRESS_USER:-admin}
+      ME_CONFIG_BASICAUTH_PASSWORD: ${MONGO_EXPRESS_PASSWORD:-MongoExpress_12345}
     ports:
-      - "8081:8081"
+      - "127.0.0.1:8081:8081"
     networks:
       - database-network
 
@@ -166,8 +174,10 @@ services:
       PMA_HOSTS: mysql,mariadb
       PMA_PORTS: 3306,3306
       PMA_VERBOSES: MySQL 8.4,MariaDB 11.4
+      APACHE_SERVER_NAME: localhost
+      UPLOAD_LIMIT: 256M
     ports:
-      - "8080:80"
+      - "127.0.0.1:8080:80"
     networks:
       - database-network
 
@@ -182,10 +192,10 @@ services:
     depends_on:
       - postgresql
     environment:
-      PGADMIN_DEFAULT_EMAIL: admin@example.com
-      PGADMIN_DEFAULT_PASSWORD: change_me
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@example.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-PgAdmin_12345}
     ports:
-      - "5050:80"
+      - "127.0.0.1:5050:80"
     volumes:
       - pgadmin_data:/var/lib/pgadmin
     networks:
@@ -201,8 +211,11 @@ services:
     restart: unless-stopped
     depends_on:
       - mssql
+      - postgresql
+      - mysql
+      - mariadb
     ports:
-      - "8978:8978"
+      - "127.0.0.1:8978:8978"
     volumes:
       - cloudbeaver_data:/opt/cloudbeaver/workspace
     networks:
